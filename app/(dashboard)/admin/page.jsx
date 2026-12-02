@@ -72,17 +72,23 @@ export default async function AdminPage() {
           </Card>
         </Link>
 
-        <Card className="p-5 flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Core Words
-            </span>
-            <p className="text-2xl font-bold text-slate-900">{wordsRes.count || 0}</p>
-          </div>
-          <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-            <BookOpen className="w-5 h-5" />
-          </div>
-        </Card>
+        <Link href="/admin/words" className="block group">
+          <Card hover className="p-5 flex items-center justify-between transition-all group-hover:border-indigo-300 group-hover:shadow-md">
+            <div className="space-y-1">
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider group-hover:text-indigo-600 transition-colors">
+                Core Words
+              </span>
+              <p className="text-2xl font-bold text-slate-900">{wordsRes.count || 0}</p>
+              <p className="text-[11px] text-indigo-600 font-medium flex items-center gap-0.5">
+                <span>Manage words</span>
+                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+              </p>
+            </div>
+            <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+              <BookOpen className="w-5 h-5" />
+            </div>
+          </Card>
+        </Link>
 
         <Card className="p-5 flex items-center justify-between">
           <div className="space-y-1">
@@ -99,7 +105,7 @@ export default async function AdminPage() {
 
       {/* Admin Modules Grid */}
       <h2 className="text-lg font-bold text-slate-900 pt-2">Management Tools</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <Card hover className="p-6 flex flex-col justify-between">
           <div className="space-y-2">
             <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -115,6 +121,27 @@ export default async function AdminPage() {
             <Link href="/admin/users">
               <Button size="sm">
                 <span>View Users</span>
+                <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+              </Button>
+            </Link>
+          </div>
+        </Card>
+
+        <Card hover className="p-6 flex flex-col justify-between">
+          <div className="space-y-2">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <CardTitle>Dictionary Words</CardTitle>
+            <CardDescription>
+              Search the core dictionary by English word or Bulgarian translation and remove unwanted words with one click.
+            </CardDescription>
+          </div>
+          <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
+            <Badge variant="secondary">{wordsRes.count || 0} Words</Badge>
+            <Link href="/admin/words">
+              <Button size="sm">
+                <span>Manage Words</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
               </Button>
             </Link>
