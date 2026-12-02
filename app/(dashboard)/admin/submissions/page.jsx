@@ -103,7 +103,8 @@ export default function AdminSubmissionsPage() {
       ) : (
         <div className="space-y-4">
           {submissions.map((sub) => {
-            const isPendingStatus = sub.status === 'pending';
+            const normalizedStatus = (sub.status || '').toUpperCase();
+            const isPendingStatus = normalizedStatus === 'PENDING';
 
             return (
               <Card key={sub.id} className="p-6 space-y-4 border-slate-200">
@@ -113,41 +114,46 @@ export default function AdminSubmissionsPage() {
                     <Badge variant="brand">{sub.part_of_speech}</Badge>
                     <Badge
                       variant={
-                        sub.status === 'approved'
+                        normalizedStatus === 'APPROVED'
                           ? 'success'
-                          : sub.status === 'rejected'
+                          : normalizedStatus === 'REJECTED'
                           ? 'destructive'
                           : 'secondary'
                       }
                     >
-                      {sub.status.toUpperCase()}
+                      {normalizedStatus}
                     </Badge>
                   </div>
 
                   <div className="text-xs text-slate-400 flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5" />
-                    <span>{new Date(sub.created_at).toLocaleDateString()}</span>
-                    {sub.profiles?.display_name && (
-                      <span>by {sub.profiles.display_name}</span>
+                    <span>{new Date(sub.created_at).toLocaleDateString('bg-BG')}</span>
+                    {(sub.submitter?.display_name || sub.submitter?.username) && (
+                      <span>от {sub.submitter.display_name || sub.submitter.username}</span>
                     )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-xs text-slate-400 font-semibold block">Bulgarian Translation</span>
+                    <span className="text-xs text-slate-400 font-semibold block">Български превод</span>
                     <p className="font-bold text-slate-900 text-base">{sub.translation}</p>
                     {sub.definition && (
                       <p className="text-xs text-slate-500 italic mt-1">{sub.definition}</p>
                     )}
+                    {sub.explanation && (
+                      <p className="text-xs text-slate-600 mt-1">Бележка: {sub.explanation}</p>
+                    )}
                   </div>
 
-                  {sub.example_sentence && (
+                  {(sub.example_en || sub.example_bg) && (
                     <div>
-                      <span className="text-xs text-slate-400 font-semibold block">Example Context</span>
-                      <p className="text-slate-800 text-xs italic">“{sub.example_sentence}”</p>
-                      {sub.example_translation && (
-                        <p className="text-slate-500 text-xs mt-0.5">“{sub.example_translation}”</p>
+                      <span className="text-xs text-slate-400 font-semibold block">Примерно изречение</span>
+                      {sub.example_en && (
+                        <p className="text-slate-800 text-xs italic">“{sub.example_en}”</p>
+                      )}
+                      {sub.example_bg && (
+                        <p className="text-slate-500 text-xs mt-0.5">“{sub.example_bg}”</p>
                       )}
                     </div>
                   )}
@@ -163,7 +169,7 @@ export default function AdminSubmissionsPage() {
                       className="border-rose-200 text-rose-700 hover:bg-rose-50"
                     >
                       <X className="w-4 h-4 mr-1.5" />
-                      <span>Reject</span>
+                      <span>Отхвърли</span>
                     </Button>
 
                     <Button
@@ -173,7 +179,7 @@ export default function AdminSubmissionsPage() {
                       className="bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
                       <Check className="w-4 h-4 mr-1.5" />
-                      <span>Approve to Dictionary</span>
+                      <span>Одобри в речника</span>
                     </Button>
                   </div>
                 )}

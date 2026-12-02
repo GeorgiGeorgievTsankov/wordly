@@ -36,7 +36,7 @@ export default async function AdminPage() {
   const [usersRes, wordsRes, submissionsRes] = await Promise.all([
     supabase.from('profiles').select('*', { count: 'exact', head: true }),
     supabase.from('words').select('*', { count: 'exact', head: true }),
-    supabase.from('word_submissions').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+    supabase.from('word_submissions').select('*', { count: 'exact', head: true }).eq('status', 'PENDING'),
   ]);
 
   return (
