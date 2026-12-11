@@ -12,17 +12,20 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [warning, setWarning] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const loadUsers = async () => {
     setLoading(true);
     setError(null);
+    setWarning(null);
     try {
       const res = await getAdminUsersAction();
       if (!res.success) {
         setError(res.error || 'Failed to load user directory');
       } else {
         setUsers(res.users || []);
+        if (res.warning) setWarning(res.warning);
       }
     } catch (err) {
       setError(err.message);
@@ -113,6 +116,13 @@ export default function AdminUsersPage() {
         </div>
       )}
 
+      {/* Warning state (fallback mode) */}
+      {warning && (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium">
+          {warning}
+        </div>
+      )}
+
       {/* Loading */}
       {loading ? (
         <div className="py-20 text-center space-y-3">
@@ -177,7 +187,9 @@ export default function AdminUsersPage() {
                       <td className="py-4 px-4 sm:px-6">
                         <div className="flex items-center gap-1.5 text-slate-700 font-medium">
                           <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="font-mono text-xs sm:text-sm select-all">{u.email}</span>
+                          <span className="font-mono text-xs sm:text-sm select-all">
+                            {u.email || '—'}
+                          </span>
                         </div>
                       </td>
 
@@ -200,7 +212,7 @@ export default function AdminUsersPage() {
                       <td className="py-4 px-4 sm:px-6">
                         <div className="flex items-center gap-1.5 font-bold text-slate-800">
                           <Award className="w-3.5 h-3.5 text-amber-500" />
-                          <span>{u.words_learned || 0}</span>
+                          <span>{u.words_learned ?? '—'}</span>
                         </div>
                       </td>
 
@@ -227,3 +239,4 @@ export default function AdminUsersPage() {
     </div>
   );
 }
+
