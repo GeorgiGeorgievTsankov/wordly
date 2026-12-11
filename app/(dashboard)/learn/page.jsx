@@ -2,7 +2,20 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { BookOpen, ListChecks, Keyboard, Shuffle, ArrowRight, BrainCircuit, Sparkles, Filter, Database, UserCheck } from 'lucide-react';
+import {
+  BookOpen,
+  ListChecks,
+  Keyboard,
+  Shuffle,
+  ArrowRight,
+  BrainCircuit,
+  Sparkles,
+  Filter,
+  Database,
+  UserCheck,
+  Clock,
+  CheckCircle2,
+} from 'lucide-react';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,22 +25,50 @@ export default function LearnPage() {
   const [wordSource, setWordSource] = useState('core'); // 'core' by default for core dictionary
   const [sessionSize, setSessionSize] = useState('10');
   const [coreCount, setCoreCount] = useState(700);
+  const [progressRows, setProgressRows] = useState(null);
 
   useEffect(() => {
     const supabase = createClient();
-    supabase
-      .from('words')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'active')
-      .then(({ count }) => {
-        if (count) setCoreCount(count);
-      });
+    Promise.all([
+      supabase
+        .from('words')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'active'),
+      supabase
+        .from('user_word_progress')
+        .select('word_id, custom_word_id, next_review_at, ease_factor, correct_count, incorrect_count'),
+    ]).then(([wordsRes, progressRes]) => {
+      if (wordsRes.count) setCoreCount(wordsRes.count);
+      if (progressRes.data) setProgressRows(progressRes.data);
+    });
   }, []);
+
+  // Compute due & difficult counts for the currently selected vocabulary source
+  const reviewQueue = (() => {
+    if (!progressRows) return { loaded: false, due: 0, hard: 0 };
+    const now = Date.now();
+    let due = 0;
+    let hard = 0;
+
+    for (const p of progressRows) {
+      if (wordSource === 'core' && !p.word_id) continue;
+      if (wordSource === 'personal' && !p.custom_word_id) continue;
+
+      const nextMs = p.next_review_at ? new Date(p.next_review_at).getTime() : Number.MAX_SAFE_INTEGER;
+      if (nextMs <= now) {
+        due += 1;
+      } else if (Number(p.incorrect_count || 0) > Number(p.correct_count || 0) || Number(p.ease_factor) < 2.0) {
+        hard += 1;
+      }
+    }
+
+    return { loaded: true, due, hard };
+  })();
 
   const modes = [
     {
       title: 'Smart Review',
-      description: 'Review words scheduled for today by the SM-2 algorithm, prioritizing overdue and difficult items.',
+      description: 'Review only due and difficult words scheduled by SM-2, prioritized by overdue time and low ease factor (no new words).',
       slug: 'review',
       icon: BrainCircuit,
       color: 'bg-purple-50 text-purple-600',
@@ -35,11 +76,11 @@ export default function LearnPage() {
     },
     {
       title: 'Flashcards',
-      description: 'Review vocabulary with active recall and self-assessed SM-2 spaced repetition.',
+      description: 'Learn new words and practice vocabulary with flip cards and self-assessed SM-2 spaced repetition.',
       slug: 'flashcards',
       icon: BookOpen,
       color: 'bg-indigo-50 text-indigo-600',
-      badge: 'Core SRS',
+      badge: 'Learn & Practice',
     },
     {
       title: 'Multiple Choice Quiz',
@@ -167,13 +208,35 @@ export default function LearnPage() {
           return (
             <Card key={mode.slug} hover className="p-6 flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className={`w-12 h-12 rounded-2xl ${mode.color} flex items-center justify-center`}>
                     <Icon className="w-6 h-6" />
                   </div>
-                  <Badge variant={mode.badge === 'Recommended' ? 'brand' : 'secondary'}>
-                    {mode.badge}
-                  </Badge>
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    {mode.slug === 'review' && reviewQueue.loaded && (
+                      reviewQueue.due > 0 ? (
+                        <Badge variant="warning">
+                          <Clock className="w-3 h-3" />
+                          <span>
+                            {reviewQueue.due} due{reviewQueue.hard > 0 ? ` · ${reviewQueue.hard} hard` : ''}
+                          </span>
+                        </Badge>
+                      ) : reviewQueue.hard > 0 ? (
+                        <Badge variant="warning">
+                          <Clock className="w-3 h-3" />
+                          <span>{reviewQueue.hard} difficult</span>
+                        </Badge>
+                      ) : (
+                        <Badge variant="success">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>All caught up</span>
+                        </Badge>
+                      )
+                    )}
+                    <Badge variant={mode.badge === 'Recommended' ? 'brand' : 'default'}>
+                      {mode.badge}
+                    </Badge>
+                  </div>
                 </div>
                 <CardTitle>{mode.title}</CardTitle>
                 <CardDescription>{mode.description}</CardDescription>

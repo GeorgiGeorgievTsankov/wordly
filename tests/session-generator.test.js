@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { generateSession } from '../lib/services/session-generator.js';
+import {
+  generateSession,
+  generateSmartReviewSession,
+} from '../lib/services/session-generator.js';
 
 describe('Study Session Generator', () => {
   const makeWords = (prefix, count) =>
@@ -80,6 +83,88 @@ describe('Study Session Generator', () => {
     });
 
     expect(session.length).toBe(3);
+  });
+});
+
+describe('Smart Review Session Generator', () => {
+  const now = new Date('2026-12-11T12:00:00Z');
+
+  it('orders due words by most overdue first, then lowest ease_factor, followed by hard words', () => {
+    const dueWords = [
+      {
+        id: 'due-today-easy',
+        headword: 'alpha',
+        part_of_speech: 'noun',
+        progress: { next_review_at: '2026-12-11T10:00:00Z', ease_factor: 2.5, incorrect_count: 0, correct_count: 3 },
+      },
+      {
+        id: 'overdue-5d',
+        headword: 'beta',
+        part_of_speech: 'noun',
+        progress: { next_review_at: '2026-12-06T12:00:00Z', ease_factor: 2.2, incorrect_count: 1, correct_count: 2 },
+      },
+      {
+        id: 'due-today-hard',
+        headword: 'gamma',
+        part_of_speech: 'noun',
+        progress: { next_review_at: '2026-12-11T10:00:00Z', ease_factor: 1.5, incorrect_count: 4, correct_count: 1 },
+      },
+    ];
+
+    const hardWords = [
+      {
+        id: 'hard-moderate',
+        headword: 'delta',
+        part_of_speech: 'verb',
+        progress: { next_review_at: '2026-12-15T12:00:00Z', ease_factor: 1.9, incorrect_count: 2, correct_count: 1 },
+      },
+      {
+        id: 'hard-toughest',
+        headword: 'epsilon',
+        part_of_speech: 'verb',
+        progress: { next_review_at: '2026-12-14T12:00:00Z', ease_factor: 1.3, incorrect_count: 5, correct_count: 1 },
+      },
+    ];
+
+    const session = generateSmartReviewSession({
+      dueWords,
+      hardWords,
+      sessionSize: 10,
+      now,
+    });
+
+    expect(session.map((w) => w.id)).toEqual([
+      'overdue-5d',
+      'due-today-hard',
+      'due-today-easy',
+      'hard-toughest',
+      'hard-moderate',
+    ]);
+
+    expect(session[0].reviewReason).toEqual({ type: 'overdue', overdueDays: 5 });
+    expect(session[1].reviewReason).toEqual({ type: 'due', overdueDays: 0 });
+    expect(session[3].reviewReason).toEqual({ type: 'hard' });
+  });
+
+  it('returns empty array when no due or hard words exist and never duplicates', () => {
+    expect(generateSmartReviewSession({ dueWords: [], hardWords: [], sessionSize: 10, now })).toEqual([]);
+
+    const dup = {
+      id: 'dup-1',
+      headword: 'repeat',
+      part_of_speech: 'verb',
+      progress: { next_review_at: '2026-12-10T12:00:00Z', ease_factor: 1.5, incorrect_count: 3, correct_count: 0 },
+    };
+
+    const session = generateSmartReviewSession({
+      dueWords: [dup],
+      hardWords: [dup],
+      sessionSize: 10,
+      now,
+    });
+
+    expect(session.length).toBe(1);
+    expect(session[0].reviewReason).toEqual({ type: 'overdue', overdueDays: 1 });
   });
 });
 

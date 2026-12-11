@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useTransition, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { RotateCw, PlusCircle, BrainCircuit } from 'lucide-react';
+import { RotateCw, BrainCircuit, Clock, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ function SmartReviewContent() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [caughtUp, setCaughtUp] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [words, setWords] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -40,6 +41,7 @@ function SmartReviewContent() {
   const loadSession = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setCaughtUp(false);
     setCurrentIndex(0);
     setIsFlipped(false);
     setSelectedGrade(null);
@@ -55,7 +57,8 @@ function SmartReviewContent() {
       if (!res.success) {
         setError(res.error || 'Failed to initialize smart review session');
       } else if (!res.words || res.words.length === 0) {
-        setError('No words due for review right now! Keep studying new words or check back later.');
+        setCaughtUp(true);
+        setWords([]);
       } else {
         setSessionId(res.sessionId);
         setWords(res.words);
@@ -164,18 +167,36 @@ function SmartReviewContent() {
     );
   }
 
-  if (error || words.length === 0) {
+  if (error || caughtUp || words.length === 0) {
     return (
       <div className="max-w-md mx-auto py-12 text-center space-y-5">
         <Card className="p-8 space-y-5">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <BrainCircuit className="w-6 h-6" />
+          <div
+            className={`w-12 h-12 mx-auto rounded-2xl flex items-center justify-center ${
+              caughtUp
+                ? 'bg-emerald-50 text-emerald-600'
+                : 'bg-indigo-50 text-indigo-600'
+            }`}
+          >
+            {caughtUp ? (
+              <CheckCircle2 className="w-6 h-6" />
+            ) : (
+              <BrainCircuit className="w-6 h-6" />
+            )}
           </div>
-          <p className="text-sm font-medium text-slate-700">{error || 'All caught up on reviews!'}</p>
+          <div className="space-y-1.5">
+            {caughtUp && (
+              <h2 className="text-lg font-bold text-slate-900">All caught up for today!</h2>
+            )}
+            <p className="text-sm font-medium text-slate-600">
+              {error ||
+                'You have no due or difficult words waiting for review right now. Study new words with Flashcards to grow your queue.'}
+            </p>
+          </div>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link href="/learn/flashcards?source=core">
+            <Link href={`/learn/flashcards?source=${wordSource}&size=${sessionSize}`}>
               <Button size="sm" className="w-full">
-                <span>Study Core Verbs (Flashcards)</span>
+                <span>Learn New Words (Flashcards)</span>
               </Button>
             </Link>
             <Link href="/learn">
@@ -233,13 +254,34 @@ function SmartReviewContent() {
         className="w-full min-h-[340px] cursor-pointer focus:outline-none select-none"
       >
         <Card className="p-8 min-h-[340px] flex flex-col justify-between border-slate-200/80 shadow-lg hover:shadow-xl transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center flex-wrap gap-2">
               <Badge variant="brand">{currentWord.part_of_speech}</Badge>
+              {currentWord.reviewReason?.type === 'overdue' ? (
+                <Badge variant="danger">
+                  <Clock className="w-3 h-3" />
+                  <span>Overdue {currentWord.reviewReason.overdueDays}d</span>
+                </Badge>
+              ) : currentWord.reviewReason?.type === 'due' ? (
+                <Badge variant="brand">
+                  <Clock className="w-3 h-3" />
+                  <span>Due today</span>
+                </Badge>
+              ) : currentWord.reviewReason?.type === 'hard' ? (
+                <Badge variant="warning">
+                  <AlertCircle className="w-3 h-3" />
+                  <span>
+                    Difficult
+                    {currentWord.progress?.ease_factor
+                      ? ` · Ease ${Number(currentWord.progress.ease_factor).toFixed(1)}`
+                      : ''}
+                  </span>
+                </Badge>
+              ) : null}
               {currentWord.isCustom ? (
-                <Badge variant="secondary">Personal Word</Badge>
+                <Badge variant="default">Personal Word</Badge>
               ) : (
-                <Badge variant="outline">Core Dictionary</Badge>
+                <Badge variant="default">Core Dictionary</Badge>
               )}
             </div>
             <TTSButton text={currentWord.headword} />
