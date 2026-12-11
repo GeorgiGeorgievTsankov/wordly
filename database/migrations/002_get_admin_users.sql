@@ -16,7 +16,7 @@ RETURNS TABLE (
   words_learned bigint
 )
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -48,5 +48,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_admin_users() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_admin_users() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_admin_users() TO authenticated;
